@@ -1,0 +1,310 @@
+<Sysmon schemaversion="4.50">
+  <!--
+    Quantum EDR — Sysmon Configuration (SwiftOnSecurity philosophy)
+    Principle: log EVERYTHING by default; EXCLUDE known-safe noise.
+    Never exclude LOLBins. Err on the side of over-logging.
+    Hash algorithms: MD5 + SHA256 + IMPHASH for file identity tracking.
+  -->
+  <HashAlgorithms>md5,sha256,IMPHASH</HashAlgorithms>
+  <CheckRevocation/>
+
+  <EventFiltering>
+
+    <!-- ================================================================
+         Event ID 1: Process Creation
+         Default: include. Exclude only known-safe high-volume system
+         processes. NEVER exclude LOLBins.
+    ================================================================ -->
+    <RuleGroup name="" groupRelation="or">
+      <ProcessCreate onmatch="exclude">
+        <!-- Windows Error Reporting / WMI / COM noise -->
+        <Image condition="is">C:\Windows\System32\WerFault.exe</Image>
+        <Image condition="is">C:\Windows\SysWOW64\WerFault.exe</Image>
+        <Image condition="is">C:\Windows\System32\wermgr.exe</Image>
+        <Image condition="is">C:\Windows\System32\DllHost.exe</Image>
+        <Image condition="is">C:\Windows\SysWOW64\DllHost.exe</Image>
+        <Image condition="is">C:\Windows\System32\wmiprvse.exe</Image>
+        <Image condition="is">C:\Windows\System32\SearchIndexer.exe</Image>
+        <Image condition="is">C:\Windows\System32\SearchProtocolHost.exe</Image>
+        <Image condition="is">C:\Windows\System32\SearchFilterHost.exe</Image>
+        <Image condition="is">C:\Windows\System32\RuntimeBroker.exe</Image>
+        <Image condition="is">C:\Windows\System32\conhost.exe</Image>
+        <Image condition="is">C:\Windows\System32\audiodg.exe</Image>
+        <Image condition="is">C:\Windows\System32\backgroundTaskHost.exe</Image>
+        <Image condition="is">C:\Windows\System32\spoolsv.exe</Image>
+        <!-- Windows Update high-volume noise -->
+        <CommandLine condition="contains">TiWorker.exe</CommandLine>
+        <CommandLine condition="contains">UsoClient.exe</CommandLine>
+        <CommandLine condition="contains">MpCmdRun.exe</CommandLine>
+        <!-- Windows Defender scanning noise -->
+        <Image condition="contains">MsMpEng.exe</Image>
+        <Image condition="contains">NisSrv.exe</Image>
+      </ProcessCreate>
+    </RuleGroup>
+
+    <!-- ================================================================
+         Event ID 2: File Creation Time Changed
+         High-value: timestomping indicator. Log everything.
+    ================================================================ -->
+    <RuleGroup name="" groupRelation="or">
+      <FileCreateTime onmatch="exclude">
+        <!-- Browser cache writes cause false positives -->
+        <Image condition="contains">chrome.exe</Image>
+        <Image condition="contains">firefox.exe</Image>
+        <Image condition="contains">msedge.exe</Image>
+      </FileCreateTime>
+    </RuleGroup>
+
+    <!-- ================================================================
+         Event ID 3: Network Connection
+         Default: include all. Exclude well-known safe Microsoft/CDN
+         traffic on standard ports. LOLBins always included.
+    ================================================================ -->
+    <RuleGroup name="" groupRelation="or">
+      <NetworkConnect onmatch="exclude">
+        <!-- Standard browser HTTP/HTTPS to common destinations -->
+        <Image condition="is">C:\Windows\System32\svchost.exe</Image>
+        <!-- Exclude DNS resolver noise (svchost handles DNS) -->
+        <DestinationPort condition="is">53</DestinationPort>
+        <!-- Windows Update CDN (HTTP/HTTPS) - safe, very noisy -->
+        <DestinationHostname condition="end with">.windowsupdate.com</DestinationHostname>
+        <DestinationHostname condition="end with">.microsoft.com</DestinationHostname>
+        <DestinationHostname condition="end with">.windows.com</DestinationHostname>
+        <!-- CRL / OCSP checks -->
+        <DestinationHostname condition="end with">.digicert.com</DestinationHostname>
+        <DestinationHostname condition="end with">.verisign.com</DestinationHostname>
+        <DestinationHostname condition="end with">.ocsp.msocsp.com</DestinationHostname>
+      </NetworkConnect>
+    </RuleGroup>
+
+    <!-- ================================================================
+         Event ID 5: Process Terminated
+         Log all process terminations — context for kill-chain analysis.
+    ================================================================ -->
+    <RuleGroup name="" groupRelation="or">
+      <ProcessTerminate onmatch="exclude">
+        <!-- Exclude very high-volume system processes -->
+        <Image condition="is">C:\Windows\System32\SearchIndexer.exe</Image>
+        <Image condition="is">C:\Windows\System32\audiodg.exe</Image>
+        <Image condition="is">C:\Windows\System32\conhost.exe</Image>
+      </ProcessTerminate>
+    </RuleGroup>
+
+    <!-- ================================================================
+         Event ID 6: Driver Loaded
+         High-value: rootkit / malicious driver indicator.
+         Exclude only known-signed Microsoft/Windows drivers.
+    ================================================================ -->
+    <RuleGroup name="" groupRelation="or">
+      <DriverLoad onmatch="exclude">
+        <Signature condition="contains">Microsoft</Signature>
+        <Signature condition="contains">Windows</Signature>
+        <SignatureStatus condition="is">Valid</SignatureStatus>
+      </DriverLoad>
+    </RuleGroup>
+
+    <!-- ================================================================
+         Event ID 7: Image (DLL) Loaded
+         Log unsigned loads and LOLBin-loaded DLLs.
+         Exclude known-safe DLLs from standard Windows paths.
+    ================================================================ -->
+    <RuleGroup name="" groupRelation="or">
+      <ImageLoad onmatch="include">
+        <!-- Unsigned DLLs are always interesting -->
+        <Signed condition="is">false</Signed>
+        <!-- DLLs loaded by script engines and LOLBins -->
+        <Image condition="end with">powershell.exe</Image>
+        <Image condition="end with">powershell_ise.exe</Image>
+        <Image condition="end with">wscript.exe</Image>
+        <Image condition="end with">cscript.exe</Image>
+        <Image condition="end with">mshta.exe</Image>
+        <Image condition="end with">rundll32.exe</Image>
+        <Image condition="end with">regsvr32.exe</Image>
+        <Image condition="end with">certutil.exe</Image>
+        <Image condition="end with">bitsadmin.exe</Image>
+        <Image condition="end with">msiexec.exe</Image>
+        <!-- Office applications loading DLLs (macro attacks) -->
+        <Image condition="end with">WINWORD.EXE</Image>
+        <Image condition="end with">EXCEL.EXE</Image>
+        <Image condition="end with">POWERPNT.EXE</Image>
+        <Image condition="end with">OUTLOOK.EXE</Image>
+      </ImageLoad>
+    </RuleGroup>
+
+    <!-- ================================================================
+         Event ID 8: CreateRemoteThread
+         Log ALL — this is a high-signal injection indicator.
+         Only exclude well-known safe svchost inter-service comms.
+    ================================================================ -->
+    <RuleGroup name="" groupRelation="or">
+      <CreateRemoteThread onmatch="exclude">
+        <!-- Known-safe: Windows process monitoring -->
+        <SourceImage condition="is">C:\Windows\System32\wininit.exe</SourceImage>
+      </CreateRemoteThread>
+    </RuleGroup>
+
+    <!-- ================================================================
+         Event ID 9: RawAccessRead
+         Log ALL — raw disk access is suspicious. No exclusions.
+    ================================================================ -->
+    <RuleGroup name="" groupRelation="or">
+      <RawAccessRead onmatch="exclude">
+      </RawAccessRead>
+    </RuleGroup>
+
+    <!-- ================================================================
+         Event ID 10: ProcessAccess
+         Focus on LSASS access (credential dumping) and other
+         high-value process access patterns.
+    ================================================================ -->
+    <RuleGroup name="" groupRelation="or">
+      <ProcessAccess onmatch="include">
+        <!-- LSASS credential dumping indicators -->
+        <TargetImage condition="end with">lsass.exe</TargetImage>
+        <!-- Full process access (classic Mimikatz / injection) -->
+        <GrantedAccess condition="is">0x1FFFFF</GrantedAccess>
+        <!-- PROCESS_VM_READ | PROCESS_QUERY_INFORMATION -->
+        <GrantedAccess condition="is">0x1010</GrantedAccess>
+        <!-- PROCESS_VM_READ only -->
+        <GrantedAccess condition="is">0x0010</GrantedAccess>
+      </ProcessAccess>
+    </RuleGroup>
+
+    <!-- ================================================================
+         Event ID 11: File Create
+         Focus on temp/startup directories and suspicious extensions.
+    ================================================================ -->
+    <RuleGroup name="" groupRelation="or">
+      <FileCreate onmatch="include">
+        <!-- Temp / user startup directories -->
+        <TargetFilename condition="contains">\AppData\Local\Temp\</TargetFilename>
+        <TargetFilename condition="contains">\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\</TargetFilename>
+        <TargetFilename condition="contains">\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\</TargetFilename>
+        <TargetFilename condition="contains">\Windows\Temp\</TargetFilename>
+        <!-- Executables and scripts created anywhere -->
+        <TargetFilename condition="end with">.exe</TargetFilename>
+        <TargetFilename condition="end with">.dll</TargetFilename>
+        <TargetFilename condition="end with">.ps1</TargetFilename>
+        <TargetFilename condition="end with">.psm1</TargetFilename>
+        <TargetFilename condition="end with">.bat</TargetFilename>
+        <TargetFilename condition="end with">.cmd</TargetFilename>
+        <TargetFilename condition="end with">.vbs</TargetFilename>
+        <TargetFilename condition="end with">.vbe</TargetFilename>
+        <TargetFilename condition="end with">.js</TargetFilename>
+        <TargetFilename condition="end with">.jse</TargetFilename>
+        <TargetFilename condition="end with">.hta</TargetFilename>
+        <TargetFilename condition="end with">.wsf</TargetFilename>
+      </FileCreate>
+      <FileCreate onmatch="exclude">
+        <!-- Browser cache writes — very noisy, low signal -->
+        <Image condition="contains">chrome.exe</Image>
+        <Image condition="contains">firefox.exe</Image>
+        <Image condition="contains">msedge.exe</Image>
+        <TargetFilename condition="contains">\Cache\</TargetFilename>
+        <TargetFilename condition="contains">\Code Cache\</TargetFilename>
+      </FileCreate>
+    </RuleGroup>
+
+    <!-- ================================================================
+         Event ID 12/13/14: Registry Events
+         Focus on persistence, privilege escalation, and defense evasion.
+    ================================================================ -->
+    <RuleGroup name="" groupRelation="or">
+      <RegistryEvent onmatch="include">
+        <!-- Persistence: Run keys -->
+        <TargetObject condition="contains">SOFTWARE\Microsoft\Windows\CurrentVersion\Run</TargetObject>
+        <TargetObject condition="contains">SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce</TargetObject>
+        <TargetObject condition="contains">SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run</TargetObject>
+        <!-- Persistence: Services -->
+        <TargetObject condition="contains">SYSTEM\CurrentControlSet\Services</TargetObject>
+        <!-- Privilege escalation: Winlogon hijacking -->
+        <TargetObject condition="contains">Microsoft\Windows NT\CurrentVersion\Winlogon</TargetObject>
+        <!-- DLL injection: AppInit_DLLs -->
+        <TargetObject condition="contains">AppInit_DLLs</TargetObject>
+        <!-- Defense evasion: Disable security tools -->
+        <TargetObject condition="contains">DisableAntiSpyware</TargetObject>
+        <TargetObject condition="contains">DisableRealtimeMonitoring</TargetObject>
+        <TargetObject condition="contains">DisableAntiVirus</TargetObject>
+        <!-- UAC bypass via registry -->
+        <TargetObject condition="contains">Classes\CLSID</TargetObject>
+        <!-- ScreenSaver abuse (persistence) -->
+        <TargetObject condition="contains">Control Panel\Desktop\SCRNSAVE.EXE</TargetObject>
+        <!-- Boot execute -->
+        <TargetObject condition="contains">Session Manager\BootExecute</TargetObject>
+      </RegistryEvent>
+    </RuleGroup>
+
+    <!-- ================================================================
+         Event ID 15: FileCreateStreamHash (Alternate Data Streams)
+         ADS used to hide payloads. Log all.
+    ================================================================ -->
+    <RuleGroup name="" groupRelation="or">
+      <FileCreateStreamHash onmatch="include">
+        <TargetFilename condition="end with">.exe</TargetFilename>
+        <TargetFilename condition="end with">.dll</TargetFilename>
+        <TargetFilename condition="contains">Zone.Identifier</TargetFilename>
+        <TargetFilename condition="end with">.ps1</TargetFilename>
+      </FileCreateStreamHash>
+    </RuleGroup>
+
+    <!-- ================================================================
+         Event ID 17/18: Pipe Created / Pipe Connected
+         Focus on known C2 framework pipe names.
+    ================================================================ -->
+    <RuleGroup name="" groupRelation="or">
+      <PipeEvent onmatch="include">
+        <!-- Cobalt Strike default pipe names -->
+        <PipeName condition="contains">msagent_</PipeName>
+        <PipeName condition="contains">postex_</PipeName>
+        <PipeName condition="begin with">\</PipeName>
+        <!-- Metasploit / common C2 pipes -->
+        <PipeName condition="contains">meterpreter</PipeName>
+        <PipeName condition="contains">interprocess</PipeName>
+        <!-- Generic C2 indicators -->
+        <PipeName condition="end with">_</PipeName>
+      </PipeEvent>
+    </RuleGroup>
+
+    <!-- ================================================================
+         Event ID 22: DNS Query
+         Default: include all DNS queries. Exclude common safe domains
+         that generate enormous noise with zero detection value.
+    ================================================================ -->
+    <RuleGroup name="" groupRelation="or">
+      <DnsQuery onmatch="exclude">
+        <!-- Safe high-volume domains: Windows Update, telemetry -->
+        <QueryName condition="end with">.microsoft.com</QueryName>
+        <QueryName condition="end with">.windows.com</QueryName>
+        <QueryName condition="end with">.windowsupdate.com</QueryName>
+        <QueryName condition="end with">.msftncsi.com</QueryName>
+        <!-- Safe CDN / browser -->
+        <QueryName condition="end with">.google.com</QueryName>
+        <QueryName condition="end with">.googleapis.com</QueryName>
+        <QueryName condition="end with">.gstatic.com</QueryName>
+        <QueryName condition="end with">.apple.com</QueryName>
+        <QueryName condition="end with">.icloud.com</QueryName>
+        <!-- CRL / OCSP -->
+        <QueryName condition="end with">.digicert.com</QueryName>
+        <QueryName condition="end with">.verisign.com</QueryName>
+        <QueryName condition="end with">.ocsp.msocsp.com</QueryName>
+        <!-- Local resolution noise -->
+        <QueryName condition="end with">.local</QueryName>
+        <QueryName condition="end with">.localdomain</QueryName>
+      </DnsQuery>
+    </RuleGroup>
+
+    <!-- ================================================================
+         Event ID 23: File Delete
+         Log file deletions for forensic reconstruction.
+    ================================================================ -->
+    <RuleGroup name="" groupRelation="or">
+      <FileDelete onmatch="exclude">
+        <!-- Browser cache deletions — very noisy -->
+        <Image condition="contains">chrome.exe</Image>
+        <Image condition="contains">firefox.exe</Image>
+        <Image condition="contains">msedge.exe</Image>
+      </FileDelete>
+    </RuleGroup>
+
+  </EventFiltering>
+</Sysmon>

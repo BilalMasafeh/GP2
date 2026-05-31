@@ -1,0 +1,60 @@
+# Quantum EDR — System Settings
+# All thresholds, weights, and paths configurable here.
+
+detection:
+  high_threshold: 0.80       # Score >= this → HIGH severity (auto-kill + quarantine)
+  medium_threshold: 0.50     # Score >= this → MEDIUM severity (quarantine + alert)
+  low_threshold: 0.0         # Score < medium_threshold → LOW (log only)
+  poll_interval_seconds: 1   # How often the agent queries Elasticsearch
+  max_events_per_poll: 100   # Max events processed per cycle
+
+ensemble:
+  rf_weight: 0.60            # Base weight for Random Forest
+  qsvm_weight: 0.40          # Base weight for QSVM
+  dynamic_weighting: true    # Adjust weights by per-model confidence
+  quantum_mode: true         # Use QSVM; falls back to RF-only if unavailable
+  fallback_to_classical: true
+
+response:
+  auto_kill_high: true       # Automatically kill process on HIGH severity
+  auto_quarantine_high: true # Automatically quarantine file on HIGH severity
+  auto_block_network: true   # Apply firewall rule on HIGH severity
+  require_admin_medium: true # Wait for admin approval on MEDIUM severity
+  quarantine_dir: "C:\\QuantumEDR\\Quarantine"   # Windows quarantine directory
+  quarantine_dir_linux: "/opt/quantum-edr/quarantine"
+  log_dir: "/opt/quantum-edr/logs"
+  max_quarantine_size_mb: 5120  # 5 GB max quarantine storage
+
+elasticsearch:
+  host: "localhost"
+  port: 9200
+  index_pattern: "quantum-edr-events-*"
+  timeout_seconds: 5
+  max_retries: 3
+  username: ""               # Leave empty if security disabled
+  password: ""
+
+ml:
+  artifacts_dir: "./artifacts"
+  model_refresh_interval_hours: 24
+  feature_count: 30
+  pca_components: 6          # Dimensions for quantum simulation
+  max_qsvm_samples: 1500     # Max samples for QSVM training
+
+notifications:
+  desktop_notifications: true
+  log_file: "/opt/quantum-edr/logs/alerts.log"
+  alert_history_limit: 10000
+
+performance:
+  agent_cpu_limit_pct: 15
+  agent_ram_limit_mb: 300
+  es_query_timeout_ms: 500
+  detection_cycle_target_ms: 2000
+  dashboard_refresh_ms: 1000
+
+logging:
+  level: "INFO"              # DEBUG | INFO | WARNING | ERROR
+  file: "/opt/quantum-edr/logs/edr.log"
+  max_file_size_mb: 100
+  backup_count: 5

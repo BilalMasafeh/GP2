@@ -1,0 +1,16 @@
+{
+  "best_params": {
+    "n_estimators": 100,
+    "min_samples_split": 20,
+    "min_samples_leaf": 2,
+    "max_features": "log2",
+    "max_depth": 30,
+    "class_weight": "balanced",
+    "bootstrap": true
+  },
+  "best_cv_score": 1.0,
+  "cv_train_score": 1.0,
+  "cv_val_score": 1.0,
+  "gap": 0.0,
+  "scoring": "f1"
+}

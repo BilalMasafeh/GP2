@@ -1,0 +1,7 @@
+{
+  "base_w_rf": 0.6,
+  "base_w_qsvm": 0.4,
+  "high_threshold": 0.8,
+  "medium_threshold": 0.5,
+  "qsvm_available": false
+}

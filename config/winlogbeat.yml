@@ -1,0 +1,51 @@
+# Winlogbeat Configuration for Quantum EDR
+# Reads Sysmon events from Windows Event Log and forwards to Logstash
+
+winlogbeat.event_logs:
+  # Sysmon events — PRIMARY source for EDR
+  - name: Microsoft-Windows-Sysmon/Operational
+
+  # Windows Security events (login, privilege use, audit)
+  - name: Security
+
+  # System events (service changes, driver loads)
+  - name: System
+
+  # Application events (app crashes, errors)
+  - name: Application
+    ignore_older: 72h
+
+  # PowerShell logging — critical for detecting script-based attacks
+  - name: Windows PowerShell
+    event_id: 400, 403, 600, 800
+
+  # PowerShell operational logs (script block logging, module logging)
+  - name: Microsoft-Windows-PowerShell/Operational
+    event_id: 4103, 4104, 4105, 4106
+
+# Output to Logstash (which parses and sends to Elasticsearch)
+output.logstash:
+  hosts: ["localhost:5044"]
+  # If Logstash is running in Docker on the same machine:
+  # hosts: ["localhost:5044"]
+  # If Logstash is on a remote server:
+  # hosts: ["192.168.1.100:5044"]
+
+# Template settings for Elasticsearch index
+setup.template.settings:
+  index.number_of_shards: 1
+
+# Enrichment processors
+processors:
+  - add_host_metadata:
+      when.not.contains.tags: forwarded
+  - add_cloud_metadata: ~
+
+# Logging configuration
+logging.level: info
+logging.to_files: true
+logging.files:
+  path: C:\ProgramData\winlogbeat\logs
+  name: winlogbeat
+  keepfiles: 7
+  permissions: 0640

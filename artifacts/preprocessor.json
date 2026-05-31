@@ -1,0 +1,40 @@
+{
+  "selected_features": [
+    "rate",
+    "spkts",
+    "dpkts",
+    "sbytes",
+    "dur",
+    "dbytes",
+    "sload",
+    "is_ftp_login",
+    "service",
+    "is_sm_ips_ports",
+    "ct_src_dport_ltm",
+    "ct_dst_src_ltm",
+    "ct_flw_http_mthd",
+    "proto",
+    "dttl",
+    "sinpkt",
+    "dtcpb",
+    "sjit",
+    "synack",
+    "stcpb",
+    "tcprtt",
+    "ct_state_ttl",
+    "sloss",
+    "state",
+    "dinpkt",
+    "ackdat",
+    "dwin",
+    "swin",
+    "djit",
+    "dloss"
+  ],
+  "n_features": 30,
+  "categorical_cols": [
+    "proto",
+    "service",
+    "state"
+  ]
+}

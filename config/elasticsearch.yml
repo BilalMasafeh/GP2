@@ -1,0 +1,36 @@
+# Quantum EDR — Elasticsearch Configuration
+# Optimized for EDR event ingestion and fast ML-ready feature extraction.
+
+# ── Cluster ──────────────────────────────────────────────────────────
+cluster.name: quantum-edr-cluster
+node.name: edr-node-1
+
+# ── Paths ─────────────────────────────────────────────────────────────
+path.data: /var/lib/elasticsearch
+path.logs: /var/log/elasticsearch
+
+# ── Network ───────────────────────────────────────────────────────────
+network.host: 127.0.0.1
+http.port: 9200
+transport.port: 9300
+
+# ── Memory ────────────────────────────────────────────────────────────
+# Set to half of available RAM; NEVER exceed 31 GB (compressed OOPs limit)
+# Configure in /etc/elasticsearch/jvm.options: -Xms4g -Xmx4g
+bootstrap.memory_lock: true
+
+# ── Indexing performance ───────────────────────────────────────────────
+# Increase refresh interval during bulk ingestion (reduces I/O)
+# Override per-index via API after creation
+indices.memory.index_buffer_size: 20%
+
+# ── Security (disabled for dev; enable for production) ────────────────
+xpack.security.enabled: false
+xpack.security.transport.ssl.enabled: false
+
+# ── Thread pools ──────────────────────────────────────────────────────
+thread_pool.write.queue_size: 1000
+thread_pool.search.queue_size: 1000
+
+# ── Discovery (single-node dev) ───────────────────────────────────────
+discovery.type: single-node

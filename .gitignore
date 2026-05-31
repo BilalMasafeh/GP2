@@ -1,0 +1,32 @@
+# Python
+venv/
+.venv/
+
+# Claude Code local settings
+.claude/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# Environment
+.env
+*.env
+.env.*
+
+# Notebooks checkpoints
+.ipynb_checkpoints/
+
+# Logs and data
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

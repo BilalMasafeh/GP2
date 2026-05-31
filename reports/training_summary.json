@@ -1,0 +1,28 @@
+{
+  "rf": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "roc_auc": 0.9999999999999999
+  },
+  "qsvm": {},
+  "ensemble": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "roc_auc": 0.9999999999999999,
+    "train_val_gap": 0.0001583333333333714
+  },
+  "requirements": {
+    "accuracy_gte_90pct": true,
+    "fpr_lte_5pct": true,
+    "train_test_gap_lt_5pct": true
+  },
+  "all_requirements_met": true,
+  "feature_count": 30,
+  "n_train": 30000,
+  "n_val": 10000,
+  "n_test": 10000
+}
