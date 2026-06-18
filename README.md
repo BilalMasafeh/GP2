@@ -1,4 +1,4 @@
-# Quantum EDR — Quantum-Enhanced Endpoint Detection & Response
+# Quantum-Enhanced Endpoint Detection & Response
 
 A graduation project implementing a full EDR pipeline with hybrid classical+quantum ML detection, automated response, and a real-time PyQt6 dashboard.
 
